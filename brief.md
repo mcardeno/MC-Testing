@@ -357,3 +357,37 @@ Known and left: foil lettering on the black card and foil seals still go bright 
 - Reference for the stone: a star sapphire (needles in three directions 60° apart, cut as a dome), worked from how the effect arises, no photo, no Higgsfield.
 - Change (Starmetal only, `Gems.mat` dome branch): body is a deep violet, dark in the middle and luminous at the rim; a soft milky glow round the star (silk); the dome mirrors the lamp as a bright spot with a small bloom and mirrors the room as three soft windows drawn in the shader (`win`, one with panes), which bend over the curve and slide with tilt; rim reflection by viewing angle. The gem room's small lights are no longer mirrored on the dome (they were the specks).
 - First try came out pearl white (glow too strong, violet lost); retuned. Looked at after the last change: large in the lab level and tilted five ways; on the game board two frames apart; gallery row. Game loads and plays with no script errors. Not verified: phone, frame rate.
+
+## REQUIREMENT (Mark, 15 Dec): sharp on whatever screen it is shown on. Applies to the Vault lab AND the real game.
+- Mark published the Vault lab as Rev 0, opened it on his computer: "the graphics look so low resolution… the controls look sharp, but it's all the images that look soft… the lines are disjointed, kind of like dotted lines depending on the angle". He also has a 100-inch 4K TV: "I expect this to look beautiful."
+- His wording of the requirement: "It's supposed to look sharp, depending on the resolution which it's displayed on." 1080p was only a guideline; monitors are often above it. He rejected blanket double-size drawing ("you're gonna kill the frame rate").
+- Root cause, reproduced here at 1920 x 1000, one pixel per point (stills test/d1_gal.png, test/d1_piece.png): the lab was laid out and checked only for a phone-shaped screen. (1) Gallery pieces about 85 px across on a monitor against about 250 on a phone. (2) An opened piece is framed for a tall screen, so on a wide one it overflows the edges and the controls cover it. (3) Surface art is a fixed size made for a phone-sized piece, so it stretches soft and fine lines break up.
+- WITHDRAWN: my earlier claim that edge smoothing is lost in the glow/colour pass. The code keeps it (multisample target below 3x on WebGL2).
+- Plan (Mark: "build it into the Vault Lab as Rev 0.01, and make sure this is captured as well in the real game… Put that in the plan"):
+  1. Layout follows the screen's shape: wide screens get larger gallery pieces and an opened piece framed whole, controls clear of it.
+  2. Surface art is made at the size the piece covers on screen, filtered so lines stay continuous at an angle.
+  3. Drawing density follows the screen: phones unchanged; monitors and TVs at their own full pixel count, extra smoothing only where the pixel total leaves room; no doubling on 4K.
+  4. Checked by looking at laptop size, 1080p, above 1080p and 4K, plus phone: gallery, metal piece, gem piece, card.
+  5. THE GAME: the same requirement binds the game. Whatever is fixed in shared drawing code goes to the game build too; the game's own screens (board, new-metal moment, vault, and the coming start screen and vault piece view) must be laid out and looked at on wide screens before the game is published. Nothing for the game counts as done until looked at there.
+- Label: Vault lab becomes Rev 0.01 (Mark's choice). The game stays Rev 0, unpublished.
+
+## Vault lab Rev 0.01 BUILT (15 Dec). Three faults found and fixed; the game is NOT finished for large screens.
+### Fault A: the files for GitHub were not complete pages (root cause of tiny text, lag and very likely the in-app crashes on Mark's iPhone)
+- Mark, iPhone, from mcardeno.github.io: "very laggy… I cannot read the text. It's way too small, and the controls are brutally small"; inside the app: "a problem repeatedly occurred". His screenshot's readout said "page zoom 0.44".
+- Cause: a published Claude artifact is wrapped in a full page by the host. The files handed over for GitHub were the bare artifact file: no doctype, no viewport line. A phone browser then lays the page out 980 points wide and shrinks it. Reproduced with the V7 file opened as a phone browser gets it: innerWidth 980, zoom 0.40, old-style layout mode, picture 2940 x 5007 = 14.7 megapixels (2.3 is right). All my tests used a wrapper that adds the viewport line, so I never saw it.
+- Fix: build.py now writes out/vault-lab/index.html and out/bullion-2048/index.html as complete pages (doctype, charset, viewport). Checked by opening both as a phone browser: 390 wide, zoom 1, 2.3 megapixels.
+- Also: page zoom is refused (gesture events, touch-action on the page), and the picture is never drawn with more pixels than the real screen has (`R.sharp`), so a wrongly sized page can no longer multiply the drawing cost.
+- Graphics memory measured at phone size (test/m1.js): textures 160 MB in the gallery, 224 MB with a piece and card open, 300 MB once all three surfaces have been visited; picture buffers 49 MB. Textures are unchanged by this build; the saving is in the picture buffers, which were about six times too large on the bare page.
+### Fault B: the lab was laid out only for a phone-shaped screen
+- Wide screens (`Show.shape`, body.wide): the table uses the full width; the gallery takes four, five or eight to a row, whichever makes the pieces largest (`Show.boxFor`, `Show.cols`, `R.resize` fits that box); an opened piece is sized to the height and kept clear of the controls; controls and card bar sit in the bottom-left corner; lettering and controls scale with large screens (`--ui`, 1 up to 3).
+- Tall screens (phones): unchanged path (four to a row, same fit).
+### Fault C: drawing detail did not follow the screen
+- `R.sharp`: phones as before (their own 2 or 3). Screens reporting under 2: their own count at least, and finer (up to 2x) while the whole picture stays under about 4 million pixels. Results: laptop 1366 wide 2.0x; 1080p 1.44x; 1440p 1.08x; 4K 1.0x (never doubled).
+- Art of the opened piece: 1024 normally, 2048 where it covers more than about 1100 drawn pixels (4K).
+### Looked at after the last code change
+- Lab at 1366x700, 1920x1000, 2560x1340, 3840x2000: gallery and an opened piece with its card (Copper/Bronze, Starmetal, Emerald, Ruby). Lab at phone size: gallery and Sapphire opened. Both GitHub files opened as a phone browser gets them. Game board with all 15 metals at 1920x1000 and 3840x2000.
+- Tests: piece handling, card pick-up/flip/tilt, release run 28 of 29 (frame timing cannot be measured here), no script errors.
+### NOT done / not verified
+- THE GAME does not yet meet the requirement on large screens: its board stays in a 620-point column (about 590 points at 1080p, the same 590 on a 4K screen, where it is tiny with small lettering). The shared drawing rules and the complete-page fix are in the game's build; its layout for wide screens is still to do before the game is published.
+- Frame rate on any real device; a real phone; the in-app crash is explained but not confirmed gone; facet edges inside the stones still show slight stair-steps near 1x.
+- The game's test readout overlaps the top of the board on a short phone screen (seen at 390x664).

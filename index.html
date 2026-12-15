@@ -1,3 +1,11 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important}html,body{margin:0;height:100%}</style>
+</head>
+<body>
 <title>Vault Lab</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -166,7 +174,7 @@ body.peek #settingsSheet .sl.live{visibility:visible;background:rgba(15,11,8,.9)
 <div id="flash"></div>
 <div id="app">
   <header>
-    <div class="brand"><div class="mark"><h1>BULLION</h1><span class="stamp">2048</span></div><span id="rev">Rev 0</span></div>
+    <div class="brand"><div class="mark"><h1>BULLION</h1><span class="stamp">2048</span></div><span id="rev">Rev 0.01</span></div>
     <div class="scores">
       <div class="plate" id="scorePlate"><label>Score<span class="tag" id="modeTag" hidden>Tempo</span></label><b id="score">0</b></div>
       <div class="plate best" id="bestPlate"><label id="bestLabel">Best</label><b id="best">0</b></div>
@@ -224,7 +232,7 @@ body.peek #settingsSheet .sl.live{visibility:visible;background:rgba(15,11,8,.9)
     <div class="row" style="display:block"><div class="t">Visual quality</div><div class="d" id="qualityNote">Auto picks the best level for this device</div>
       <div class="seg" id="qualitySeg"><button type="button" data-q="auto">Auto</button><button type="button" data-q="high">High</button><button type="button" data-q="balanced">Balanced</button><button type="button" data-q="simple">Simple effects</button></div></div>
     <div class="actions"><button class="btn" type="button" id="setNew">New game</button><button class="btn primary" type="button" id="setClose">Resume</button></div>
-    <div class="foot"><span>Bullion 2048 · <span id="revFoot">Rev 0</span></span><span>Arrows, WASD or swipe · Z to undo</span></div>
+    <div class="foot"><span>Bullion 2048 · <span id="revFoot">Rev 0.01</span></span><span>Arrows, WASD or swipe · Z to undo</span></div>
   </div>
 </div>
 
@@ -265,7 +273,7 @@ const DIGIT_FONT={"cssFontWeight":"bold","ascender":1216,"underlinePosition":-10
 /* ============================================================
    1. CONFIG — value-ranked ladder, makers, quality tiers, difficulty, board options
    ============================================================ */
-const REV = 'Rev 0';
+const REV = 'Rev 0.01';
 const PITCH = 1.0, SLOT = 0.98;
 const TIERS = [
   { v:2,     name:'Iron',      sym:'Fe',    mark:'CAST',  base:'#3b3d42', enamel:'#e6e9ee', pattern:'iron2',   rough:.66, spark:[.75,.78,.82] },
@@ -960,9 +968,14 @@ function brilliantGeometry(){
 
 const R3 = {
   kind:'webgl',
+  /* How finely to draw: follow the screen. A phone reports 2 or 3 drawn pixels per screen point and gets exactly that, as before. A monitor or TV usually reports 1 and gets at least that, its own full pixel count. Where the whole picture is small enough to leave room (under about 4 million pixels, a little more than a phone already draws), it is drawn finer still, up to double, and scaled down, which keeps fine engraving continuous. A 4K screen is already past that budget, so it is drawn at its own count and never doubled. */
+  sharp(Q,w,h){ const dp=devicePixelRatio||1, a=Math.max(1,w*h); let own=Math.min(dp,Q.dpr);
+    /* never more drawn pixels than the screen itself has. In the ordinary case this changes nothing; it only bites if the page has been laid out larger than the screen (a zoomed-out page), where drawing every laid-out point at full density cost five times the pixels for nothing. */
+    { const sp=(screen.width||0)*(screen.height||0); if (sp>0 && a>sp*1.02) own=Math.max(1,own*Math.sqrt(sp/a)); }
+    if (dp>=2) return own; return Math.max(own, Math.min(2, Q.dpr, Math.sqrt(4e6/a))); },
   init(canvas,Q){
     const r=new THREE.WebGLRenderer({ canvas, antialias:Q.aa, powerPreference:'high-performance' });
-    r.setPixelRatio(Math.min(devicePixelRatio||1,Q.dpr)); r.outputEncoding=THREE.sRGBEncoding; r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=.82*LOOK.exposure;
+    r.setPixelRatio(this.sharp(Q,innerWidth,innerHeight)); r.outputEncoding=THREE.sRGBEncoding; r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=.82*LOOK.exposure;
     if (Q.shadows){ r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap; }
     this.r=r; this.Q=Q; this.scene=new THREE.Scene(); this.cam=new THREE.PerspectiveCamera(30,1,.1,60); this.maxAniso=r.capabilities.getMaxAnisotropy();
     this.rig=new THREE.Group(); this.scene.add(this.rig); this.board=new THREE.Group(); this.rig.add(this.board);
@@ -1138,9 +1151,11 @@ const R3 = {
   // contrast and colour: in the final pass when there is one, otherwise as a filter on the canvas
   setDisplay(c,s){ this._dc=c; this._ds=s; const cv=this.r.domElement; if (this.grade && this.composer){ this.grade.uniforms.uC.value=c; this.grade.uniforms.uS.value=s; cv.style.filter=''; } else cv.style.filter=(c!==1||s!==1)?`contrast(${c}) saturate(${s})`:''; },
   resize(w,h,st){
+    { const pr=this.sharp(this.Q,w,h); if (Math.abs(pr-this.r.getPixelRatio())>.01) this.r.setPixelRatio(pr); }
     this.w=w; this.h=h; this.st=st; this.r.setSize(w,h,false); this.cam.aspect=w/h;
-    const half=2.36, t=Math.tan(THREE.MathUtils.degToRad(this.cam.fov/2));
-    this.d=Math.max(half/(t*st.h/h), half/(t*this.cam.aspect*st.w/w));
+    /* what has to fit in the stage: the board (4.72 across), unless a lab lays out something of another shape for this screen */
+    const bx=(typeof Show!=='undefined' && Show.boxFor && Show.boxFor(st)) || { w:4.72, h:4.72 }, t=Math.tan(THREE.MathUtils.degToRad(this.cam.fov/2));
+    this.d=Math.max(bx.h/2/(t*st.h/h), bx.w/2/(t*this.cam.aspect*st.w/w));
     this.cam.near=Math.max(.5,this.d*.66-6); this.cam.far=this.d+12;
     const dx=st.x+st.w/2-w/2, dy=st.y+st.h/2-h/2; this.cam.setViewOffset(w,h,-dx,-dy,w,h); this.cam.updateProjectionMatrix();
     this.pMat.uniforms.uScale.value=h*this.r.getPixelRatio()/(2*t);
@@ -1890,17 +1905,26 @@ const Show = {
     x.font=`600 18px ${FONT_STAMP}`; x.fillText(MAKERS[mk].toUpperCase().split('').join(' '),N/2,463);
     const tx=new THREE.CanvasTexture(c); tx.encoding=THREE.sRGBEncoding; tx.anisotropy=R.maxAniso||1;
     const m=new THREE.MeshStandardMaterial({ map:tx, roughness:.3, metalness:1, envMapIntensity:1 }); m.onBeforeCompile=metalHook(false); this.backs.set(k,m); return m; },
-  slot(i){ const c=4, row=Math.floor(i/c), n=Math.min(c,this.metals.length-row*c); return { x:((i%c)-(n-1)/2)*this.gx, y:-.33+R.top*.5*this.gs+.004, z:(row-1.5)*1.36-.25 }; },   /* fifteen metals, four to a row, lowest at the top; the last row holds three */
+  /* The gallery follows the shape of the screen. On a tall screen (a phone) it is four to a row, exactly as before. On a wide screen four rows would leave each piece tiny in the middle of an empty table, so it takes the arrangement (four, five or eight to a row) that lets the pieces come out largest. */
+  cols:4, wide:false,
+  /* ui: on a large wide screen (a big monitor, a TV) the lettering and controls grow with the screen, so they are as readable there as on a laptop */
+  ui:1, shape(){ this.wide=innerWidth>innerHeight*1.05; this.ui=this.wide?Math.max(1,Math.min(3,innerWidth/1600,innerHeight/850)):1; document.body.classList.toggle('wide',this.wide); document.body.style.setProperty('--ui',this.ui.toFixed(3)); },
+  boxFor(st){ if (!this.wide){ this.cols=4; return null; } let best=null; const n=this.metals.length;
+    for (const c of [4,5,8]){ const rows=Math.ceil(n/c), w=c*this.gx+.5, h=rows*1.36+.95, sc=Math.min(st.w/w,st.h/h); if (!best || sc>best.sc) best={ c, w, h, sc }; }
+    this.cols=best.c; return { w:best.w, h:best.h }; },
+  slot(i){ const c=this.cols, rows=Math.ceil(this.metals.length/c), row=Math.floor(i/c), n=Math.min(c,this.metals.length-row*c); return { x:((i%c)-(n-1)/2)*this.gx, y:-.33+R.top*.5*this.gs+.004, z:(row-(rows-1)/2)*1.36-.25 }; },   /* fifteen metals, four to a row, lowest at the top; the last row holds three */
   buildGallery(){ for (const t of this.tiles){ R.rig.remove(t); if (t.userData.wm) t.userData.wm.dispose(); } this.tiles=[];
     this.metals.forEach((v,i)=>{ const t=this.make(v,this.mk,this.curSt), s=this.slot(i); t.position.set(s.x,s.y,s.z); t.scale.setScalar(this.gs); t.userData.i=i; R.rig.add(t); this.tiles.push(t); }); this.layoutCaps(); },
   // the piece in the hand is rebuilt at double texture size so it stays crisp at this scale
-  makeHi(v,mk,st){ const keep=[R.mats,R.numParts,R.numSpecs,R.Q.tex,R.numMats]; R.mats=new Map(); R.numParts=new Map(); R.numSpecs=new Map(); R.numMats=new Map(); R.Q.tex=1024; R.numSeg=22; let t; try{ t=this.make(v,mk,st); t.userData.own=[...R.mats.values()]; if (t.userData.wm && t.userData.wm.userData.wearAmt) t.userData.wm.userData.wearAmt.value*=.5;   /* at this size the game's strength of wear read as cracks across the face: the same marks, in the same places, at half strength */ } finally { [R.mats,R.numParts,R.numSpecs,R.Q.tex,R.numMats]=keep; R.numSeg=0; } return t; },
+  makeHi(v,mk,st){ const keep=[R.mats,R.numParts,R.numSpecs,R.Q.tex,R.numMats]; R.mats=new Map(); R.numParts=new Map(); R.numSpecs=new Map(); R.numMats=new Map(); R.Q.tex=this.hiTex(); R.numSeg=22; let t; try{ t=this.make(v,mk,st); t.userData.own=[...R.mats.values()]; if (t.userData.wm && t.userData.wm.userData.wearAmt) t.userData.wm.userData.wearAmt.value*=.5;   /* at this size the game's strength of wear read as cracks across the face: the same marks, in the same places, at half strength */ } finally { [R.mats,R.numParts,R.numSpecs,R.Q.tex,R.numMats]=keep; R.numSeg=0; } return t; },
+  /* the art of the piece in the hand is made at the size the piece covers on this screen: 1024 across on a phone or an ordinary monitor, 2048 where it will cover more than about 1100 drawn pixels (a large monitor or a 4K TV) */
+  hiTex(){ const pr=(R.r&&R.r.getPixelRatio)?R.r.getPixelRatio():1, px=Math.min(innerWidth*.67,innerHeight*.62)*pr*1.26; return px>1100*1.26 && this.wide ? 2048 : 1024; },
   dropHi(){ if (!this.hi) return; R.rig.remove(this.hi); for (const m of this.hi.userData.own||[]){ ['map','bumpMap','roughnessMap'].forEach(k=>m[k]&&m[k].dispose()); m.dispose(); } if (this.hi.userData.wm) this.hi.userData.wm.dispose(); this.hi=null; },
   pick(i,keepFit){ const src=this.tiles[i]; this.open=i; this.dropHi(); const hi=this.makeHi(src.userData.v,src.userData.mk,src.userData.st); hi.position.copy(src.position); hi.scale.copy(src.scale); hi.userData.from=src.position.clone(); R.rig.add(hi); this.hi=hi; Card.setPiece(src.userData.v,src.userData.mk); this.k=this.k||0; this.ya=this.pa=0; this.vel.x=this.vel.y=0; this.lx=this.ly=0; this.sync(); if (!keepFit || !this.fit.Sp) this.measure(); },   /* keepFit: same size of piece as before (a change of style, maker or metal), so the fit to the screen stands and the zoom is left alone */
   close(){ document.body.classList.remove('dials'); { const b=$('shDials'); if (b){ b.setAttribute('aria-pressed','false'); b.textContent='Dials'; } } Card.reset(); this.open=null; this.pts.clear(); this.g={ mode:null }; this.ph.kin=false; this.ph.grab=null; this.sq=null; this.zoom=0; this.sync(); },
   /* Size the piece in the hand to the free space on this screen: as wide as 88% of the width, or as tall as the room between the heading and the info strip allows once its shadow is counted, whichever is smaller. It only tilts and flips (never spins flat), so its outline can never be wider or taller than when it lies flat. */
   measure(){ if (this.zoomS>.003){ this.zoom=0; this._mq=2; return; }   /* the fit is worked out from where things fall on screen, which is only right with the zoom fully out: zoom out first, then measure */
-    const st=$('stage').getBoundingClientRect(), top=90-st.top,   /* 90, not 10: the temporary readout sits across the top of the screen */ bot=$('shPanel').getBoundingClientRect().top-10-st.top, W=innerWidth, felt=-.33;   // the heading is hidden while a piece is held, so the room runs from the top of the screen to the info strip
+    const st=$('stage').getBoundingClientRect(), top=90*this.ui-st.top,   /* 90, not 10: the temporary readout sits across the top of the screen */ bot=(this.wide?innerHeight-14:$('shPanel').getBoundingClientRect().top-10)-st.top, W=this.wide?Math.max(innerWidth*.3,innerWidth-2*484*this.ui):innerWidth, felt=-.33;   /* on a wide screen the controls sit in the bottom left corner, so the piece has the full height, and keeps clear of them sideways */   // the heading is hidden while a piece is held, so the room runs from the top of the screen to the info strip
     if (!(bot>top+80)) return; let S=this.fit.S, y, z=this.fit.z, tall=1, pz=1, pf=1;
     for (let it=0;it<8;it++){ y=felt+.5*R.top*S+.08;                 // lying flat it rests just above the felt, so its shadow sits tight underneath
       const a=R.project(0,y,z), b=R.project(1,y,z), c=R.project(0,y,z+1), px=Math.abs(b.x-a.x), f0=R.project(0,felt,0), f1=R.project(0,felt,1); pz=Math.abs(c.y-a.y)||1; pf=Math.abs(f1.y-f0.y)||1;
@@ -1909,7 +1933,7 @@ const Show = {
     y=felt+.5*R.top*S+.08;
     // where its top edge sits: lying flat, the piece and its shadow are centred in the free space; tilted, it moves up to make room for the longer shadow
     const block=tall+(y-felt)*.89*pf+10, restTop=top+Math.max(4,(bot-top-block)/2), solve=want=>{ let zz=z; for (let i=0;i<5;i++){ const c0=R.project(0,y,zz-.44*S).y, c1=R.project(0,y,zz-.44*S+.5).y; zz+=(want-c0)/(((c1-c0)/.5)||1); } return zz; };
-    this.fit={ S, y, z:solve(restTop), zTop:solve(top+4), pz, lim:top+4, zc:solve((top+bot)/2)-.44*S, hw:(W/2)/(this._px||1), hd:((bot-top)/2)/pz, Sp:(2/3)*W/(.88*(this._px||1)) };   /* Sp: in the Turn view the piece rests at two-thirds of the screen's width, big enough for two fingertips to pinch across */
+    this.fit={ S, y, z:solve(restTop), zTop:solve(top+4), pz, lim:top+4, zc:solve((top+bot)/2)-.44*S, hw:(W/2)/(this._px||1), hd:((bot-top)/2)/pz, Sp:this.wide?Math.min(S,(2/3)*W/(.88*(this._px||1))):(2/3)*W/(.88*(this._px||1)) };   /* Sp: in the Turn view the piece rests at two-thirds of the screen's width, big enough for two fingertips to pinch across */
     // Light view: the piece only ever lies flat, so it can be as big as the width allows; its shadow stays tucked underneath
     { let S2=S, y2=y, z2=this.fit.z, tall2=tall, pf2=pf; for (let it=0;it<8;it++){ y2=felt+.5*R.top*S2+.08; const a=R.project(0,y2,z2), b=R.project(1,y2,z2), c=R.project(0,y2,z2+1), px=Math.abs(b.x-a.x), pz2=Math.abs(c.y-a.y)||1; tall2=.88*S2*pz2; const k=Math.min(.92*W/(.88*S2*px), (bot-top)/(tall2+(y2-felt)*1.3*pf2+26)); S2*=Math.max(.6,Math.min(1.5,k)); tall2*=k; }
       y2=felt+.5*R.top*S2+.08; const blk=tall2+(y2-felt)*.89*pf2+10, want=top+Math.max(6,(bot-top-blk)/2); for (let i=0;i<5;i++){ const c0=R.project(0,y2,z2-.44*S2).y, c1=R.project(0,y2,z2-.44*S2+.5).y; z2+=(want-c0)/(((c1-c0)/.5)||1); }
@@ -2493,6 +2517,8 @@ const Card = {
     bar.querySelectorAll('#cdFin button').forEach(b=>b.onclick=()=>{ this.finish=b.dataset.v; bar.querySelectorAll('#cdFin button').forEach(q=>q.setAttribute('aria-pressed',String(q===b))); this.ensure(); wake(); });
   }
 };
+/* on a wide screen the table uses the whole width; the heading stays in its column */
+{ const st=document.createElement('style'); st.textContent='body.wide #stage{width:100vw;margin-left:calc(50% - 50vw);flex-shrink:0}body.wide #shPanel,body.wide #cdBar{left:20px;transform:none;width:440px;zoom:var(--ui,1)}body.wide #app{max-width:calc(620px*var(--ui,1))}body.wide header,body.wide #shHint,body.wide #shDbg{zoom:var(--ui,1)}body.wide .shcap{font-size:calc(10.5px*var(--ui,1))!important}'; document.head.appendChild(st); Show.shape(); addEventListener('resize',()=>Show.shape()); }
 Show.build(); Card.build(); Perf.on=false; Soft.start();   /* the game's frame-rate readout is not part of this lab */
 /* The player build carries no test tools; these two names keep the frame loop simple */
 const Frames = { push(){} }, Testing = { auto:null, hud:false };
@@ -2539,7 +2565,10 @@ async function boot(){
   try{ if (!window.THREE) throw new Error('no three'); R=R3; R.init(cv,Q); cv.classList.add('full'); document.body.classList.add('webgl'); }
   catch(e){ const fresh=cv.cloneNode(); fresh.classList.remove('full'); cv.replaceWith(fresh); document.body.classList.remove('webgl'); R=R2; R.init(fresh,Q); if (typeof paintBackdrop==='function') paintBackdrop($('bg')); }
   const fit=()=>{ const r=$('stage').getBoundingClientRect(); R.resize(Math.max(1,innerWidth),Math.max(1,innerHeight),{ x:r.left, y:r.top, w:Math.max(1,r.width), h:Math.max(1,r.height) }); };
-  fit(); addEventListener('resize',()=>{ fit(); wake(); });
+  /* the page itself never zooms: pinches belong to what is on the table. iPhone browsers ignore the usual page setting for this, so the gesture is refused here. */
+  ['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{ passive:false }));
+  { const zs=document.createElement('style'); zs.textContent='html,body{touch-action:pan-x pan-y}'; document.head.appendChild(zs); }
+  fit(); addEventListener('resize',()=>{ fit(); wake(); }); if (window.visualViewport) visualViewport.addEventListener('resize',()=>{ fit(); wake(); });
   applyDisplay();
   if (window.ResizeObserver) new ResizeObserver(()=>fit()).observe($('stage'));
   document.addEventListener('visibilitychange',()=>{ if (!document.hidden){ lastT=performance.now(); wake(); } });
@@ -2551,3 +2580,5 @@ async function boot(){
 }
 boot();
 </script>
+</body>
+</html>
