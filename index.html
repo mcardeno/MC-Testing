@@ -7,6 +7,7 @@
 </head>
 <body>
 <title>Vault Lab</title>
+<meta name="claude:search" content="Vault Lab is a 3D showcase for the puzzle game Bullion 2048. It shows fifteen engraved metal and gemstone pieces on a felt, wood or stone table. Pick a piece up to turn it under a lamp, and pick up its foil certificate card to tilt it in the light. A test lab with dials and a frame-rate readout.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600&display=swap">
@@ -82,7 +83,7 @@ body.webgl #bg{display:none}
 #mNext b{display:block;font:700 10px/1.2 var(--stamp);letter-spacing:.26em;color:var(--gold);text-transform:uppercase}
 #mNext span{font:600 italic 20px/1.1 var(--serif);color:var(--ivory);white-space:nowrap}
 #mNext b{white-space:nowrap}
-#perf{position:absolute;left:4px;top:4px;z-index:7;pointer-events:auto;text-align:left;padding:5px 8px;border-radius:8px;background:rgba(0,0,0,.6);border:1px solid #4a4037;color:#d8f0d0;font:600 10px/1.3 ui-monospace,Menlo,monospace;white-space:pre;-webkit-user-select:none;user-select:none}
+#perf{position:absolute;right:4px;top:4px;z-index:7;pointer-events:auto;text-align:left;padding:5px 8px;border-radius:8px;background:rgba(0,0,0,.6);border:1px solid #4a4037;color:#d8f0d0;font:600 10px/1.3 ui-monospace,Menlo,monospace;white-space:pre;-webkit-user-select:none;user-select:none}
 #perf.warn{color:#ffb4a0;border-color:#a33}
 #banner{position:absolute;left:50%;bottom:6px;transform:translate(-50%,140%);display:flex;align-items:center;gap:12px;padding:8px 16px 8px 8px;border-radius:14px;background:linear-gradient(180deg,rgba(40,31,22,.96),rgba(20,15,11,.96));border:1px solid rgba(233,185,73,.55);box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 30px rgba(233,185,73,.25);pointer-events:none;transition:transform .45s cubic-bezier(.2,1.3,.4,1),opacity .3s;opacity:0;max-width:calc(100% - 8px);box-sizing:border-box}
 #banner.show{transform:translate(-50%,0);opacity:1}
@@ -174,7 +175,7 @@ body.peek #settingsSheet .sl.live{visibility:visible;background:rgba(15,11,8,.9)
 <div id="flash"></div>
 <div id="app">
   <header>
-    <div class="brand"><div class="mark"><h1>BULLION</h1><span class="stamp">2048</span></div><span id="rev">Rev 0.01</span></div>
+    <div class="brand"><div class="mark"><h1>BULLION</h1><span class="stamp">2048</span></div><span id="rev">Rev 0.02</span></div>
     <div class="scores">
       <div class="plate" id="scorePlate"><label>Score<span class="tag" id="modeTag" hidden>Tempo</span></label><b id="score">0</b></div>
       <div class="plate best" id="bestPlate"><label id="bestLabel">Best</label><b id="best">0</b></div>
@@ -232,7 +233,7 @@ body.peek #settingsSheet .sl.live{visibility:visible;background:rgba(15,11,8,.9)
     <div class="row" style="display:block"><div class="t">Visual quality</div><div class="d" id="qualityNote">Auto picks the best level for this device</div>
       <div class="seg" id="qualitySeg"><button type="button" data-q="auto">Auto</button><button type="button" data-q="high">High</button><button type="button" data-q="balanced">Balanced</button><button type="button" data-q="simple">Simple effects</button></div></div>
     <div class="actions"><button class="btn" type="button" id="setNew">New game</button><button class="btn primary" type="button" id="setClose">Resume</button></div>
-    <div class="foot"><span>Bullion 2048 · <span id="revFoot">Rev 0.01</span></span><span>Arrows, WASD or swipe · Z to undo</span></div>
+    <div class="foot"><span>Bullion 2048 · <span id="revFoot">Rev 0.02</span></span><span>Arrows, WASD or swipe · Z to undo</span></div>
   </div>
 </div>
 
@@ -273,7 +274,7 @@ const DIGIT_FONT={"cssFontWeight":"bold","ascender":1216,"underlinePosition":-10
 /* ============================================================
    1. CONFIG — value-ranked ladder, makers, quality tiers, difficulty, board options
    ============================================================ */
-const REV = 'Rev 0.01';
+const REV = 'Rev 0.02';
 const PITCH = 1.0, SLOT = 0.98;
 const TIERS = [
   { v:2,     name:'Iron',      sym:'Fe',    mark:'CAST',  base:'#3b3d42', enamel:'#e6e9ee', pattern:'iron2',   rough:.66, spark:[.75,.78,.82] },
@@ -968,11 +969,15 @@ function brilliantGeometry(){
 
 const R3 = {
   kind:'webgl',
-  /* How finely to draw: follow the screen. A phone reports 2 or 3 drawn pixels per screen point and gets exactly that, as before. A monitor or TV usually reports 1 and gets at least that, its own full pixel count. Where the whole picture is small enough to leave room (under about 4 million pixels, a little more than a phone already draws), it is drawn finer still, up to double, and scaled down, which keeps fine engraving continuous. A 4K screen is already past that budget, so it is drawn at its own count and never doubled. */
-  sharp(Q,w,h){ const dp=devicePixelRatio||1, a=Math.max(1,w*h); let own=Math.min(dp,Q.dpr);
-    /* never more drawn pixels than the screen itself has. In the ordinary case this changes nothing; it only bites if the page has been laid out larger than the screen (a zoomed-out page), where drawing every laid-out point at full density cost five times the pixels for nothing. */
+  /* HOW FINELY TO DRAW: ONE RULE FOR EVERY DISPLAY. The picture is drawn at the screen's own real pixel count, whatever that is: no list of kinds of screen. Two things only can lower it. (1) The player's own "Simple effects" choice. (2) The frame-rate guard below, which gives up detail a step at a time when the device cannot hold 45 frames a second, and says so in the frame-rate readout. And it is never more than the real screen has (which only matters if the page is laid out larger than the screen). */
+  hold:1, held:false,
+  sharp(Q,w,h){ const dp=devicePixelRatio||1, a=Math.max(1,w*h); let own=(Q && Q.post===false) ? Math.min(dp,Q.dpr) : dp;
     { const sp=(screen.width||0)*(screen.height||0); if (sp>0 && a>sp*1.02) own=Math.max(1,own*Math.sqrt(sp/a)); }
-    if (dp>=2) return own; return Math.max(own, Math.min(2, Q.dpr, Math.sqrt(4e6/a))); },
+    return Math.max(Math.min(1,dp), own*this.hold); },
+  /* the frame-rate guard: called once for each frame drawn. Frames more than a quarter of a second apart are rests, not slow frames. Two windows in a row under 45 give up 15% of the detail each way, down to half; it is not given back until the page is opened again, so the picture never pumps. */
+  guard(now){ if (!window.FORCEGUARD && (window.NOGUARD || navigator.webdriver)) return;   /* not under automated tests, whose software drawing is far slower than any real device */ const G=this._g||(this._g={ last:0, n:0, sum:0, bad:0, quiet:now+4000 }), gp=now-G.last; G.last=now; if (gp>250 || now<G.quiet){ G.n=0; G.sum=0; return; }
+    G.n++; G.sum+=gp; if (G.sum<1500) return; const fps=1000*G.n/G.sum; G.n=0; G.sum=0; G.bad=fps<45?G.bad+1:0;
+    if (G.bad>=2 && this.hold>.5){ G.bad=0; G.quiet=now+3000; this.hold=Math.max(.5,this.hold*.85); this.held=true; this.resize(this.w,this.h,this.st); } },
   init(canvas,Q){
     const r=new THREE.WebGLRenderer({ canvas, antialias:Q.aa, powerPreference:'high-performance' });
     r.setPixelRatio(this.sharp(Q,innerWidth,innerHeight)); r.outputEncoding=THREE.sRGBEncoding; r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=.82*LOOK.exposure;
@@ -1138,7 +1143,8 @@ const R3 = {
     if (!this.hasPost){ this.composer=null; return; }
     const pr=this.r.getPixelRatio(), w=this.w, h=this.h; let target;
     try{ if (pr<3 && this.r.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget) target=new THREE.WebGLMultisampleRenderTarget(w*pr,h*pr,{ minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, format:THREE.RGBAFormat }); }catch(e){ target=undefined; }
-    this.composer=new THREE.EffectComposer(this.r,target); this.composer.setSize(w,h);
+    /* a composer handed its own buffer assumes one drawn pixel per screen point; told the real figure, its buffers match the canvas. (Left untold, every screen under 3x was drawn at 1x and stretched: the cause of the soft picture on laptops and of the blocky stones.) */
+    this.composer=new THREE.EffectComposer(this.r,target); this.composer.setPixelRatio(pr); this.composer.setSize(w,h); this._ppr=pr;
     this.composer.addPass(new THREE.RenderPass(this.scene,this.cam));
     this.bloom=new THREE.UnrealBloomPass(new THREE.Vector2(w,h),.9,.3,.94); this.composer.addPass(this.bloom);
     // final pass: screen encoding plus the player's contrast and colour settings, in one step
@@ -1160,7 +1166,8 @@ const R3 = {
     const dx=st.x+st.w/2-w/2, dy=st.y+st.h/2-h/2; this.cam.setViewOffset(w,h,-dx,-dy,w,h); this.cam.updateProjectionMatrix();
     this.pMat.uniforms.uScale.value=h*this.r.getPixelRatio()/(2*t);
     if (this.bgTex) this.bgTex.dispose(); const k=Math.min(1.5,this.r.getPixelRatio()); this.bgTex=new THREE.CanvasTexture(backdropCanvas(w*k,h*k)); this.bgTex.encoding=THREE.sRGBEncoding; this.scene.background=this.bgTex;
-    if (!this.composer || this._pw!==w || this._ph!==h){ this._pw=w; this._ph=h; this.buildPost(); }
+    if (!this.composer || this._pw!==w || this._ph!==h || Math.abs((this._ppr||0)-this.r.getPixelRatio())>.01){ this._pw=w; this._ph=h; this.buildPost(); }
+    if (typeof Gems!=='undefined') Gems.setAA(this.r.getPixelRatio());
   },
   /* one tile, built from a view: the body in its own marked metal, its number in the style the tile was given, and its stones. Used for the tiles on the board and for the large piece of the new-metal moment, so the two cannot drift apart. */
   makeTile(v){ const ns=numStyleFor(v.id), g=new THREE.Group(), ti=tierIndex(v.v), T=TIERS[ti], gems=[], base=this.mat(v.v,v.mk||0,ns===0?(NUMSTYLE>=0?true:'brush'):false);
@@ -1186,7 +1193,7 @@ const R3 = {
       else if (o.glow) o.glow.visible=false;
     }
   },
-  render(t,fx){
+  render(t,fx){ this.guard(performance.now());
     WEAR_ON.value=(typeof S!=='undefined' && S.tiles==='pristine')?0:1;
     const b=this.board; this.rig.rotation.set(fx.pitch,fx.yaw,0); const q=this.rig.quaternion; b.rotation.x=fx.swayX; b.rotation.z=fx.swayZ; b.position.x=fx.nudgeX; b.position.z=fx.nudgeZ; b.position.y=fx.nudgeY||0;
     // the board and camera turn together, so the one fixed light appears to swing over the board like a hanging lamp
@@ -1275,7 +1282,7 @@ const R2 = {
      Starmetal a polished dome (no facets) with fine needles inside lying in three directions, which gather the lamp into a six-rayed star that slides across the dome as the light or the stone moves
    ============================================================ */
 const Gems = {
-  RAD:.315, MAXP:76, room:null, geos:new Map(), mats:new Map(), planeSets:new Map(),
+  RAD:.315, MAXP:76, room:null, aa:{ value:4 }, setAA(pr){ this.aa.value=pr>=2.5?2:4; }, geos:new Map(), mats:new Map(), planeSets:new Map(),
   SPEC:{
     10:{ cut:'round',   ior:2.42, disp:.085, tint:[1,1,1],        tint2:[1,1,1],        dens:0,    glow:0,   veil:0,  glint:1.0 },
     11:{ cut:'oval',    ior:1.77, disp:.020, tint:[.93,.045,.13], tint2:[.96,.16,.05],  dens:.5,  glow:.55, veil:0,  glint:.7 },
@@ -1355,11 +1362,11 @@ const Gems = {
         }` }); }
     else { const P=this.planes(sp.cut), arr=[]; if (P.length>this.MAXP) console.error('gem cut has too many facets',sp.cut,P.length); for (let i=0;i<this.MAXP;i++){ const p=P[i]||[0,1,0,99]; arr.push(new THREE.Vector4(p[0],p[1],p[2],p[3])); }
       const ab=t=>new THREE.Vector3(...t.map(c=>-Math.log(Math.max(.012,c))*sp.dens));
-      m=new THREE.ShaderMaterial({ uniforms:{ uN:{ value:P.length }, uEnv:{ value:env }, uBoost:{ value:4.2 }, uPl:{ value:arr }, uIor:{ value:sp.ior }, uDisp:{ value:sp.disp }, uAbs:{ value:ab(sp.tint) }, uAbs2:{ value:ab(sp.tint2) }, uGlow:{ value:sp.glow }, uVeil:{ value:sp.veil }, uGlint:{ value:sp.glint }, uSet:{ value:new THREE.Vector3(setc[0],setc[1],setc[2]) }, uTint:{ value:new THREE.Vector3(...sp.tint) }, uL:{ value:L }, uRad:{ value:this.RAD } }, vertexShader:vs,
-        fragmentShader:`uniform sampler2D uEnv; uniform int uN; uniform float uBoost, uIor, uDisp, uGlow, uVeil, uGlint, uRad; uniform vec4 uPl[${this.MAXP}]; uniform vec3 uAbs, uAbs2, uSet, uTint, uL; uniform mat4 modelMatrix; varying vec3 vO, vW, vN;
+      m=new THREE.ShaderMaterial({ extensions:{ derivatives:true }, uniforms:{ uAA:this.aa, uN:{ value:P.length }, uEnv:{ value:env }, uBoost:{ value:4.2 }, uPl:{ value:arr }, uIor:{ value:sp.ior }, uDisp:{ value:sp.disp }, uAbs:{ value:ab(sp.tint) }, uAbs2:{ value:ab(sp.tint2) }, uGlow:{ value:sp.glow }, uVeil:{ value:sp.veil }, uGlint:{ value:sp.glint }, uSet:{ value:new THREE.Vector3(setc[0],setc[1],setc[2]) }, uTint:{ value:new THREE.Vector3(...sp.tint) }, uL:{ value:L }, uRad:{ value:this.RAD } }, vertexShader:vs,
+        fragmentShader:`uniform sampler2D uEnv; uniform int uN, uAA; uniform float uBoost, uIor, uDisp, uGlow, uVeil, uGlint, uRad; uniform vec4 uPl[${this.MAXP}]; uniform vec3 uAbs, uAbs2, uSet, uTint, uL; uniform mat4 modelMatrix; varying vec3 vO, vW, vN;
         ${this.ENVS}
         vec3 outDir(vec3 d, vec3 nh, float ior){ vec3 o=refract(d,-nh,ior); return dot(o,o)<0.5?reflect(d,nh):o; }
-        void main(){ mat3 M=mat3(modelMatrix); mat3 Rm=M/length(M[0]); vec3 vd=normalize(vW-cameraPosition), v=normalize(vd*Rm), n=normalize(vN), p=vO/uRad;
+        vec3 shade(vec3 p, vec3 v, vec3 n, mat3 Rm){
           float c0=clamp(dot(-v,n),0.0,1.0), F0=(uIor-1.0)/(uIor+1.0); F0*=F0; float fres=F0+(1.0-F0)*pow(1.0-c0,5.0);
           vec3 rw=Rm*reflect(v,n); vec3 col=envS(rw)*fres+vec3(1.0)*pow(max(dot(rw,uL),0.0),900.0)*9.0*uGlint;      /* the facet as a mirror, and the lamp itself caught on it */
           /* inside the stone */
@@ -1375,7 +1382,11 @@ const Gems = {
           vec3 ab=mix(uAbs,uAbs2,abs(d.y)); seen*=exp(-ab*path)*lost;
           if (uVeil>0.0){ vec3 pm=p+d*0.2; float j=0.5+0.5*sin(pm.x*5.3+sin(pm.z*3.7+pm.y*2.9)*2.6)*sin(pm.y*8.1+pm.x*2.3+pm.z*4.7+sin(pm.x*3.1)*1.7); float ve=smoothstep(0.7,1.0,j)*uVeil; seen=mix(seen,uTint*vec3(0.55,0.75,0.6)*0.5,ve*0.4); }
           seen+=uTint*uGlow*(0.07+0.25*max(dot(Rm*n,uL),0.0));                                                      /* ruby's own red glow under the lamp */
-          col+=seen*(1.0-fres);
+          col+=seen*(1.0-fres); return col; }
+        /* The pattern inside a stone is hard-edged: neighbouring points can leave through different facets and show quite different things. One sample for each drawn pixel turns every such edge into a staircase, so each pixel takes several samples spread across itself and averages them: four where pixels are large, two where the screen is already very fine. */
+        void main(){ mat3 M=mat3(modelMatrix); mat3 Rm=M/length(M[0]); vec3 vd=normalize(vW-cameraPosition), v=normalize(vd*Rm), n=normalize(vN), p=vO/uRad, dx=dFdx(vO)/uRad, dy=dFdy(vO)/uRad, col=vec3(0.0);
+          for (int s=0;s<4;s++){ if (s>=uAA) break; vec2 o=s==0?vec2(0.125,0.375):s==1?vec2(-0.375,0.125):s==2?vec2(0.375,-0.125):vec2(-0.125,-0.375); if (uAA==2) o=s==0?vec2(0.25,0.25):vec2(-0.25,-0.25); col+=shade(p+dx*o.x+dy*o.y,v,n,Rm); }
+          col/=float(uAA);
           gl_FragColor=vec4(col,1.0);
           #include <tonemapping_fragment>
           #include <encodings_fragment>
@@ -1724,7 +1735,9 @@ const Perf = { on:true, hz:0, gaps:[], last:0, drew:false, play:{ n:0, sum:0, ma
     if (now-this.shown>250){ this.shown=now; this.draw(now); } },
   draw(now){ const el=$('perf'); if (!el) return; let n=0, sum=0, worst=0; for (const [t,gp] of this.gaps){ if (gp>worst) worst=gp; if (now-t<=1000){ n++; sum+=gp; } }
     const fps=n?1000*n/sum:0, f=b=>b.n?`${(1000*b.n/b.sum).toFixed(0)} fps · slowest ${b.max.toFixed(0)} ms`:'not seen yet';
-    el.textContent=`${n?fps.toFixed(0):'–'} fps now · screen ${this.hz||'?'} Hz\nslowest frame, last 3 s: ${worst?worst.toFixed(0)+' ms':'–'}\nplay: ${f(this.play)}\nnew metal: ${f(this.mom)}`;
+    /* what the screen offers beside what is really being drawn: the two should match, and if the frame-rate guard has given detail up, it says so */
+    const dp=devicePixelRatio||1, cv=R.r&&R.r.domElement, rt=R.composer&&!R.noPost&&R.composer.renderTarget1, dw=Math.round(rt?rt.width:(cv?cv.width:0)), dh=Math.round(rt?rt.height:(cv?cv.height:0)), ww=Math.round(innerWidth*dp), wh=Math.round(innerHeight*dp), ok=Math.abs(dw-ww)<=2 && Math.abs(dh-wh)<=2;
+    el.textContent=`${n?fps.toFixed(0):'–'} fps now · screen ${this.hz||'?'} Hz\nslowest frame, last 3 s: ${worst?worst.toFixed(0)+' ms':'–'}\nplay: ${f(this.play)}\nnew metal: ${f(this.mom)}\nwindow ${ww}×${wh} px · drawn ${dw}×${dh}${ok?' · full':R.held?' · held back for frame rate':' · NOT FULL'}`;
     el.classList.toggle('warn',(n>5 && fps<45) || (this.play.n>20 && 1000*this.play.n/this.play.sum<45) || (this.mom.n>20 && 1000*this.mom.n/this.mom.sum<45)); },
   reset(){ this.play={ n:0, sum:0, max:0 }; this.mom={ n:0, sum:0, max:0 }; this.gaps.length=0; }
 };
@@ -1908,7 +1921,12 @@ const Show = {
   /* The gallery follows the shape of the screen. On a tall screen (a phone) it is four to a row, exactly as before. On a wide screen four rows would leave each piece tiny in the middle of an empty table, so it takes the arrangement (four, five or eight to a row) that lets the pieces come out largest. */
   cols:4, wide:false,
   /* ui: on a large wide screen (a big monitor, a TV) the lettering and controls grow with the screen, so they are as readable there as on a laptop */
-  ui:1, shape(){ this.wide=innerWidth>innerHeight*1.05; this.ui=this.wide?Math.max(1,Math.min(3,innerWidth/1600,innerHeight/850)):1; document.body.classList.toggle('wide',this.wide); document.body.style.setProperty('--ui',this.ui.toFixed(3)); },
+  /* The shape of the screen decides three separate things, each from the room there actually is, never from a kind of device:
+     roomy = wider than the phone column, so the table may use the whole width;
+     wide  = wider than tall, so the gallery may run to more than four in a row;
+     dock  = with the controls in the bottom-left corner there is still room beside them for a piece approaching half the screen's height across, so they go there and the piece gets the full height. Otherwise they stay centred under it. */
+  ui:1, roomy:false, dock:false, shape(){ const W=innerWidth, H=innerHeight; this.wide=W>H*1.05; this.roomy=W>620; this.ui=!this.roomy?1:Math.max(1,Math.min(3,this.wide?Math.min(W/1600,H/850):Math.min(W/700,H/1000))); this.dock=this.wide && (W-2*484*this.ui)>=.45*H;
+    const c=document.body.classList; c.toggle('wide',this.wide); c.toggle('roomy',this.roomy); c.toggle('dock',this.dock); document.body.style.setProperty('--ui',this.ui.toFixed(3)); },
   boxFor(st){ if (!this.wide){ this.cols=4; return null; } let best=null; const n=this.metals.length;
     for (const c of [4,5,8]){ const rows=Math.ceil(n/c), w=c*this.gx+.5, h=rows*1.36+.95, sc=Math.min(st.w/w,st.h/h); if (!best || sc>best.sc) best={ c, w, h, sc }; }
     this.cols=best.c; return { w:best.w, h:best.h }; },
@@ -1918,13 +1936,14 @@ const Show = {
   // the piece in the hand is rebuilt at double texture size so it stays crisp at this scale
   makeHi(v,mk,st){ const keep=[R.mats,R.numParts,R.numSpecs,R.Q.tex,R.numMats]; R.mats=new Map(); R.numParts=new Map(); R.numSpecs=new Map(); R.numMats=new Map(); R.Q.tex=this.hiTex(); R.numSeg=22; let t; try{ t=this.make(v,mk,st); t.userData.own=[...R.mats.values()]; if (t.userData.wm && t.userData.wm.userData.wearAmt) t.userData.wm.userData.wearAmt.value*=.5;   /* at this size the game's strength of wear read as cracks across the face: the same marks, in the same places, at half strength */ } finally { [R.mats,R.numParts,R.numSpecs,R.Q.tex,R.numMats]=keep; R.numSeg=0; } return t; },
   /* the art of the piece in the hand is made at the size the piece covers on this screen: 1024 across on a phone or an ordinary monitor, 2048 where it will cover more than about 1100 drawn pixels (a large monitor or a 4K TV) */
-  hiTex(){ const pr=(R.r&&R.r.getPixelRatio)?R.r.getPixelRatio():1, px=Math.min(innerWidth*.67,innerHeight*.62)*pr*1.26; return px>1100*1.26 && this.wide ? 2048 : 1024; },
+  /* measured, not assumed: the piece's width on this screen in drawn pixels at full zoom (before the first measurement, an estimate from the window). Art finer than the screen can show is never made. */
+  hiTex(){ const pr=(R.r&&R.r.getPixelRatio)?R.r.getPixelRatio():1, f=this.fit, css=(f && f.Sp && this._px)?.88*f.Sp*this._px:Math.min(innerWidth*.67,innerHeight*.62), px=css*pr*(1+(this.zoomMax||.26)); return px>1100 ? 2048 : 1024; },
   dropHi(){ if (!this.hi) return; R.rig.remove(this.hi); for (const m of this.hi.userData.own||[]){ ['map','bumpMap','roughnessMap'].forEach(k=>m[k]&&m[k].dispose()); m.dispose(); } if (this.hi.userData.wm) this.hi.userData.wm.dispose(); this.hi=null; },
   pick(i,keepFit){ const src=this.tiles[i]; this.open=i; this.dropHi(); const hi=this.makeHi(src.userData.v,src.userData.mk,src.userData.st); hi.position.copy(src.position); hi.scale.copy(src.scale); hi.userData.from=src.position.clone(); R.rig.add(hi); this.hi=hi; Card.setPiece(src.userData.v,src.userData.mk); this.k=this.k||0; this.ya=this.pa=0; this.vel.x=this.vel.y=0; this.lx=this.ly=0; this.sync(); if (!keepFit || !this.fit.Sp) this.measure(); },   /* keepFit: same size of piece as before (a change of style, maker or metal), so the fit to the screen stands and the zoom is left alone */
   close(){ document.body.classList.remove('dials'); { const b=$('shDials'); if (b){ b.setAttribute('aria-pressed','false'); b.textContent='Dials'; } } Card.reset(); this.open=null; this.pts.clear(); this.g={ mode:null }; this.ph.kin=false; this.ph.grab=null; this.sq=null; this.zoom=0; this.sync(); },
   /* Size the piece in the hand to the free space on this screen: as wide as 88% of the width, or as tall as the room between the heading and the info strip allows once its shadow is counted, whichever is smaller. It only tilts and flips (never spins flat), so its outline can never be wider or taller than when it lies flat. */
   measure(){ if (this.zoomS>.003){ this.zoom=0; this._mq=2; return; }   /* the fit is worked out from where things fall on screen, which is only right with the zoom fully out: zoom out first, then measure */
-    const st=$('stage').getBoundingClientRect(), top=90*this.ui-st.top,   /* 90, not 10: the temporary readout sits across the top of the screen */ bot=(this.wide?innerHeight-14:$('shPanel').getBoundingClientRect().top-10)-st.top, W=this.wide?Math.max(innerWidth*.3,innerWidth-2*484*this.ui):innerWidth, felt=-.33;   /* on a wide screen the controls sit in the bottom left corner, so the piece has the full height, and keeps clear of them sideways */   // the heading is hidden while a piece is held, so the room runs from the top of the screen to the info strip
+    const st=$('stage').getBoundingClientRect(), top=Math.max(10*this.ui-st.top,4), bot=(this.dock?innerHeight-14:$('shPanel').getBoundingClientRect().top-10)-st.top, W=this.dock?Math.max(innerWidth*.3,innerWidth-2*484*this.ui):innerWidth, felt=-.33;   /* on a wide screen the controls sit in the bottom left corner, so the piece has the full height, and keeps clear of them sideways */   // the heading is hidden while a piece is held, so the room runs from the top of the screen to the info strip
     if (!(bot>top+80)) return; let S=this.fit.S, y, z=this.fit.z, tall=1, pz=1, pf=1;
     for (let it=0;it<8;it++){ y=felt+.5*R.top*S+.08;                 // lying flat it rests just above the felt, so its shadow sits tight underneath
       const a=R.project(0,y,z), b=R.project(1,y,z), c=R.project(0,y,z+1), px=Math.abs(b.x-a.x), f0=R.project(0,felt,0), f1=R.project(0,felt,1); pz=Math.abs(c.y-a.y)||1; pf=Math.abs(f1.y-f0.y)||1;
@@ -1933,7 +1952,7 @@ const Show = {
     y=felt+.5*R.top*S+.08;
     // where its top edge sits: lying flat, the piece and its shadow are centred in the free space; tilted, it moves up to make room for the longer shadow
     const block=tall+(y-felt)*.89*pf+10, restTop=top+Math.max(4,(bot-top-block)/2), solve=want=>{ let zz=z; for (let i=0;i<5;i++){ const c0=R.project(0,y,zz-.44*S).y, c1=R.project(0,y,zz-.44*S+.5).y; zz+=(want-c0)/(((c1-c0)/.5)||1); } return zz; };
-    this.fit={ S, y, z:solve(restTop), zTop:solve(top+4), pz, lim:top+4, zc:solve((top+bot)/2)-.44*S, hw:(W/2)/(this._px||1), hd:((bot-top)/2)/pz, Sp:this.wide?Math.min(S,(2/3)*W/(.88*(this._px||1))):(2/3)*W/(.88*(this._px||1)) };   /* Sp: in the Turn view the piece rests at two-thirds of the screen's width, big enough for two fingertips to pinch across */
+    this.fit={ S, y, z:solve(restTop), zTop:solve(top+4), pz, lim:top+4, zc:solve((top+bot)/2)-.44*S, hw:(W/2)/(this._px||1), hd:((bot-top)/2)/pz, Sp:this.roomy?Math.min(S,(2/3)*W/(.88*(this._px||1))):(2/3)*W/(.88*(this._px||1)) };   /* Sp: in the Turn view the piece rests at two-thirds of the screen's width, big enough for two fingertips to pinch across */
     // Light view: the piece only ever lies flat, so it can be as big as the width allows; its shadow stays tucked underneath
     { let S2=S, y2=y, z2=this.fit.z, tall2=tall, pf2=pf; for (let it=0;it<8;it++){ y2=felt+.5*R.top*S2+.08; const a=R.project(0,y2,z2), b=R.project(1,y2,z2), c=R.project(0,y2,z2+1), px=Math.abs(b.x-a.x), pz2=Math.abs(c.y-a.y)||1; tall2=.88*S2*pz2; const k=Math.min(.92*W/(.88*S2*px), (bot-top)/(tall2+(y2-felt)*1.3*pf2+26)); S2*=Math.max(.6,Math.min(1.5,k)); tall2*=k; }
       y2=felt+.5*R.top*S2+.08; const blk=tall2+(y2-felt)*.89*pf2+10, want=top+Math.max(6,(bot-top-blk)/2); for (let i=0;i<5;i++){ const c0=R.project(0,y2,z2-.44*S2).y, c1=R.project(0,y2,z2-.44*S2+.5).y; z2+=(want-c0)/(((c1-c0)/.5)||1); }
@@ -2141,7 +2160,7 @@ const Show = {
 <div class="r main"><div id="shSt">${this.styles.map(st=>`<button type="button" class="shb" data-st="${st}">${st}</button>`).join('')}</div><button type="button" class="shb" id="shPrev" aria-label="Previous metal">‹</button><button type="button" class="shb" id="shNext" aria-label="Next metal">›</button></div>
 <div class="r main"><div id="shView"><button type="button" class="shb" data-v="turn">Turn</button><button type="button" class="shb" data-v="light">Light</button></div><button type="button" class="shb" id="shTilt">Tilt</button><button type="button" class="shb" id="shMkBtn" aria-label="Change maker">Maker I</button><button type="button" class="shb" id="shBack">Back</button></div><div class="r" id="shSurfRow"><label>Surface</label><div id="shSurf"><button type="button" class="shb" data-v="felt">Felt</button><button type="button" class="shb" data-v="wood">Wood</button><button type="button" class="shb" data-v="stone">Stone</button></div></div><div class="r" id="shDistRow"><label for="shDist">Lamp distance</label><input type="range" id="shDist" min="15" max="250" step="1" value="62"><output id="shDistV">62%</output></div><div class="r dial"><label for="dG">Gravity</label><input class="shr" type="range" id="dG" min="5" max="200" step="1" value="100"><output id="dGV"></output></div>
 <div class="r dial"><label for="dT">Metal thickness</label><input class="shr" type="range" id="dT" min="3" max="16" step="0.5" value="11"><output id="dTV"></output></div><p id="shNote" role="status"></p>`;
-    const dbg=document.createElement('div'); dbg.id='shDbg'; dbg.setAttribute('aria-hidden','true'); document.body.appendChild(dbg); document.body.appendChild(panel);
+    document.body.appendChild(panel);   /* the touch statistics strip that sat across the top was a temporary aid; it is gone (Mark, 17 Dec) */
     const bar=document.createElement('div'); bar.id='shNumBar'; bar.innerHTML=`<label>Numbers</label><div id="shNum">${['printed','raised','struck','glass'].map(s=>`<button type="button" class="shb" data-v="${s}">${s}</button>`).join('')}</div>`; document.body.appendChild(bar);
     let moved=0, lastT=0;
     const P=this.pts, showHint=ms=>{ hint.classList.add('on'); clearTimeout(this._ht); this._ht=setTimeout(()=>hint.classList.remove('on'),ms); }, turnOn=()=>this.open!=null && this.view==='turn' && this.ph.active;
@@ -2379,12 +2398,12 @@ const Cert = {
     return { C, M, G, finish }; },
   /* the card's own material: paper and foil lit as the room lights them, plus what belongs to a card: a lamp held near that glints off the foil, and the rainbow of the holographic parts, whose colour depends on the angle it is seen at */
   relief:.016,
-  U:{ lamp:{ value:new THREE.Vector3(-.2,.45,.87).normalize() }, shine:{ value:1 }, holo:{ value:1 }, hand:{ value:0 } },
+  U:{ tilt:{ value:new THREE.Matrix3() }, lamp:{ value:new THREE.Vector3(-.2,.45,.87).normalize() }, shine:{ value:1 }, holo:{ value:1 }, hand:{ value:0 } },
   material(maps){ const tx=(cv,srgb)=>{ const t=new THREE.CanvasTexture(cv); if (srgb) t.encoding=THREE.sRGBEncoding; t.anisotropy=R.maxAniso||1; return t; }, mm=tx(maps.M);
     const mat=new THREE.MeshStandardMaterial({ map:tx(maps.C,true), metalnessMap:mm, roughnessMap:mm, metalness:1, roughness:1, bumpMap:tx(maps.G), bumpScale:.0035, envMapIntensity:1.25 }); { const a=makeCanvas(128,204), b=makeCanvas(256,408), ax=a.getContext('2d'), bx=b.getContext('2d'); ax.imageSmoothingQuality='high'; ax.drawImage(maps.G,0,0,128,204); bx.imageSmoothingQuality='high'; bx.drawImage(a,0,0,256,408); mat.displacementMap=tx(b); }   /* a softened copy of the height map: moved by the sharp one, the sheet tore into steps at every hard edge */
     mat.displacementScale=this.relief; mat.displacementBias=-this.relief*128/255;   /* the same height map also moves the surface itself: the seal, frame and lettering really stand above the card (about a third of a millimetre at life size) and can be seen side-on */
-    mat.onBeforeCompile=sh=>{ sh.uniforms.uCLamp=this.U.lamp; sh.uniforms.uCShine=this.U.shine; sh.uniforms.uCHolo=this.U.holo; sh.uniforms.uCHand=this.U.hand;
-      sh.fragmentShader='uniform vec3 uCLamp; uniform float uCShine, uCHolo, uCHand;\n'+sh.fragmentShader.replace('#include <alphatest_fragment>','{ vec2 cq=abs(vUv-0.5)*vec2(1.0,1.5926)-vec2(0.44,0.7363); if (cq.x>0.0 && cq.y>0.0 && length(cq)>0.06) discard; }\n').replace('#include <tonemapping_fragment>',
+    mat.onBeforeCompile=sh=>{ sh.uniforms.uCTilt=this.U.tilt; sh.uniforms.uCLamp=this.U.lamp; sh.uniforms.uCShine=this.U.shine; sh.uniforms.uCHolo=this.U.holo; sh.uniforms.uCHand=this.U.hand;
+      sh.fragmentShader='uniform mat3 uCTilt; uniform vec3 uCLamp; uniform float uCShine, uCHolo, uCHand;\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(uCTilt*normal);\n').replace('#include <alphatest_fragment>','{ vec2 cq=abs(vUv-0.5)*vec2(1.0,1.5926)-vec2(0.44,0.7363); if (cq.x>0.0 && cq.y>0.0 && length(cq)>0.06) discard; }\n').replace('#include <tonemapping_fragment>',
         'vec4 cMk=texture2D(metalnessMap,vUv); vec3 cV=normalize(vViewPosition), cH=normalize(cV+uCLamp); float cNH=max(dot(normal,cH),0.0), cNV=max(dot(normal,cV),0.0);\n'+
         /* FOIL IS A MIRROR. What makes it read as foil is contrast: it shows the lights of the room as bright shapes and is dark between them. So the even glow it used to be given is gone; its general reflection of the room is turned well down; and it mirrors two lights with soft edges (a broad window of light and a thin bar below it) that travel across the card as it tilts. Soft-edged on purpose: Mark liked that the light was not a harsh hot spot. Rougher foil shows them wider and softer. */
         'float cK=0.3+0.7*uCHand; vec3 cR=reflect(-cV,normal); vec2 cQ=cR.xy-uCLamp.xy*0.9; float cW=mix(0.10,0.34,roughnessFactor);\n'+
@@ -2399,7 +2418,7 @@ const Cert = {
 
 const Card = {
   live:false, state:'table', k:0, pan:0, goal:0, ox:0, D:3, cw:1, sx:0, sz:0, own:new Map(), cand:null, finish:'auto', key:'', mesh:null,
-  gain:1, travel:1, smooth:.35, rx:0, rz:0, mx:0, mz:0, tilt:{ perm:'unknown', on:false, has:false, seen:false, b:0, g:0, b0:null, g0:null }, picks:0,
+  gain:1, travel:1, smooth:.35, rx:0, rz:0, qx:0, qz:0, mx:0, mz:0, tilt:{ perm:'unknown', on:false, has:false, seen:false, b:0, g:0, b0:null, g0:null }, picks:0,
   AR:86/54, TH:.014, flipT:0, flipS:0,
   setPiece(v,mk){ this.v=v; this.mk=mk; this.sx=this.sz=0; { const h=$('shHint'); if (h) h.textContent='Swipe the bare table sideways for the certificate'; } if (this.state!=='table'){ this.state='table'; this.k=0; } this.ensure(); },
   reset(){ this.pan=this.goal=0; this.state='table'; this.k=0; this.own.clear(); this.cand=null; this.live=false; if (this.mesh) this.mesh.visible=false; this.applyPan(); document.body.classList.remove('cardhand','cardview'); },
@@ -2438,10 +2457,12 @@ const Card = {
     const T=this.tilt, lim=.62; let tx=0, tz=0; if (this.state==='hand' && T.on && T.seen){ if (T.b0==null){ T.b0=T.b; T.g0=T.g; } const cl=q=>Math.max(-50,Math.min(50,q)); tx=cl(T.b-T.b0)*Math.PI/180*this.gain; tz=-cl(T.g-T.g0)*Math.PI/180*this.gain; }
     if (!this.own.size || this.state!=='hand'){ const back=Math.min(1,dt*(T.on&&T.seen?5:1.6)); this.mx-=this.mx*back; this.mz-=this.mz*back; }
     tx=Math.max(-lim,Math.min(lim,tx+this.mx)); tz=Math.max(-lim,Math.min(lim,tz+this.mz)); const kf=this.smooth<=0?1:Math.min(1,(1-this.smooth)*dt*30+.02); this.rx+=(tx*e-this.rx)*kf; this.rz+=(tz*e-this.rz)*kf;
+    /* THE PHONE IS THE CARD. Tilting the phone does not tilt the card on the screen: the card stays where it is, as the phone does in the hand, and only the light on it changes, exactly as if the card itself had been tilted that much under the lamp. So the share of the tilt that comes from the phone (qx, qz) is given to the shading, and only a finger's tilt moves the drawn card. */
+    { const sxT=Math.max(-lim,Math.min(lim,tx-this.mx)), szT=Math.max(-lim,Math.min(lim,tz-this.mz)); this.qx=(this.qx||0)+(sxT*e-(this.qx||0))*kf; this.qz=(this.qz||0)+(szT*e-(this.qz||0))*kf; }
     const me=this.mesh, y0=-.33+.004, tp=this._tp||(this._tp=new THREE.Vector3()), tq=this._tq||(this._tq=new THREE.Quaternion()), ax=this._ax||(this._ax=new THREE.Vector3(0,1,0));
     tp.set(this.D+this.ox+this.sx, y0, this.zc+this.sz); tq.setFromAxisAngle(ax,-.06);
-    if (e>0.0005){ const hp=this.handPose(), qt=new THREE.Quaternion().setFromEuler(new THREE.Euler(this.rx,0,this.rz+Math.PI*this.flipS,'XZY')); hp.q.multiply(qt); me.position.lerpVectors(tp,hp.P,e); me.position.y+=Math.sin(Math.PI*e)*.25; me.quaternion.copy(tq).slerp(hp.q,e); me.scale.setScalar(this.cw+(hp.s-this.cw)*e); }
-    else { me.position.copy(tp); me.quaternion.copy(tq); me.scale.setScalar(this.cw); }
+    if (e>0.0005){ const hp=this.handPose(), qt=new THREE.Quaternion().setFromEuler(new THREE.Euler(this.rx-this.qx,0,this.rz-this.qz+Math.PI*this.flipS,'XZY')), qs=new THREE.Quaternion().setFromEuler(new THREE.Euler(this.qx,0,this.qz,'XZY')), cq=R.cam.getWorldQuaternion(new THREE.Quaternion()), dq=cq.clone().invert().multiply(hp.q).multiply(qs).multiply(hp.q.clone().invert()).multiply(cq); Cert.U.tilt.value.setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(dq)); hp.q.multiply(qt); me.position.lerpVectors(tp,hp.P,e); me.position.y+=Math.sin(Math.PI*e)*.25; me.quaternion.copy(tq).slerp(hp.q,e); me.scale.setScalar(this.cw+(hp.s-this.cw)*e); }
+    else { me.position.copy(tp); me.quaternion.copy(tq); me.scale.setScalar(this.cw); Cert.U.tilt.value.identity(); }
     me.visible=true;
     /* Light travel: above 100% the lamp is carried the opposite way as the card tilts, so the light crosses the card sooner; below, it follows the card and the light crosses later */
     Cert.U.hand.value=e; const tr=this.travel-1; Cert.U.lamp.value.set(-.2+this.rz*tr*1.2, .45+this.rx*tr*1.2, .87).normalize();
@@ -2451,7 +2472,7 @@ const Card = {
   canOffer(){ const T=this.tilt, D=window.DeviceOrientationEvent; if (!D || T.perm==='none' || T.perm==='denied' || !(navigator.maxTouchPoints>0)) return false; return typeof D.requestPermission==='function' ? true : T.has; },
   ui(){ { const hh=$('shHint'), d=$('shDbg'); if (hh) hh.style.top=(d && getComputedStyle(d).display!=='none' && d.offsetHeight>0)?(d.getBoundingClientRect().bottom+8)+'px':''; }   /* the temporary readout sits across the top: while it shows, the hint goes just under it, not behind it */
     const h=$('shHint'), T=this.tilt, s=$('cdStat'), live=T.on&&T.seen, offer=this.canOffer() && !T.on, early=this.picks<=3, open=$('cdBar') && $('cdBar').classList.contains('open');
-    if (h && this.live){ const t=this.state==='hand'?((live?'Tilt the phone':'Drag to tilt')+' · pinch to turn over · double tap to put down'):this.pan>.5?'Two fingers on the card pick it up':''; if (t){ h.textContent=t; h.classList.add('on'); clearTimeout(Show._ht); } else if (h.textContent.indexOf('card')>=0 || h.textContent.indexOf('put down')>=0){ h.classList.remove('on'); h.textContent='Swipe the bare table sideways for the certificate'; } }
+    if (h && this.live){ const t=this.state==='hand'?((live?'Tilt the phone to move the light':'Drag to tilt')+' · pinch to turn over · double tap to put down'):this.pan>.5?'Two fingers on the card pick it up':''; if (t){ h.textContent=t; h.classList.add('on'); clearTimeout(Show._ht); } else if (h.textContent.indexOf('card')>=0 || h.textContent.indexOf('put down')>=0){ h.classList.remove('on'); h.textContent='Swipe the bare table sideways for the certificate'; } }
     if (s) s.textContent=live?('Tilt on · '+Math.round(this.rx*180/Math.PI)+'° / '+Math.round(this.rz*180/Math.PI)+'°'):T.on?'Waiting for the tilt sensor…':(offer && early)?'Tilt your phone to move the light':(this.flipS>.5?'Back of the card':'Finger tilt');
     const b=$('cdTilt'); if (b){ b.hidden=!((offer && (early || open)) || (T.on && open)); b.textContent=T.on?'Turn off tilt':'Turn on tilt'; b.classList.toggle('glow',offer && early); } },
   async askTilt(){ const T=this.tilt; if (T.on){ T.on=false; return; } if (T.asking) return; T.asking=true;
@@ -2518,7 +2539,7 @@ const Card = {
   }
 };
 /* on a wide screen the table uses the whole width; the heading stays in its column */
-{ const st=document.createElement('style'); st.textContent='body.wide #stage{width:100vw;margin-left:calc(50% - 50vw);flex-shrink:0}body.wide #shPanel,body.wide #cdBar{left:20px;transform:none;width:440px;zoom:var(--ui,1)}body.wide #app{max-width:calc(620px*var(--ui,1))}body.wide header,body.wide #shHint,body.wide #shDbg{zoom:var(--ui,1)}body.wide .shcap{font-size:calc(10.5px*var(--ui,1))!important}'; document.head.appendChild(st); Show.shape(); addEventListener('resize',()=>Show.shape()); }
+{ const st=document.createElement('style'); st.textContent='body.roomy #stage{width:100vw;margin-left:calc(50% - 50vw);flex-shrink:0}body.dock #shPanel,body.dock #cdBar{left:20px;transform:none;width:440px}body.roomy #shPanel,body.roomy #cdBar{zoom:var(--ui,1)}body.roomy #app{max-width:calc(620px*var(--ui,1))}body.roomy header,body.roomy #shHint{zoom:var(--ui,1)}body.roomy .shcap{font-size:calc(10.5px*var(--ui,1))!important}'; document.head.appendChild(st); Show.shape(); addEventListener('resize',()=>Show.shape()); }
 Show.build(); Card.build(); Perf.on=false; Soft.start();   /* the game's frame-rate readout is not part of this lab */
 /* The player build carries no test tools; these two names keep the frame loop simple */
 const Frames = { push(){} }, Testing = { auto:null, hud:false };
